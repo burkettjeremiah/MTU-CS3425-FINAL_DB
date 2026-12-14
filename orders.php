@@ -39,6 +39,7 @@ require "header.php";
         <thead>
           <tr>
             <th>Product</th>
+            <th>Product ID</th>
             <th class="num">Price</th>
             <th class="num">Qty</th>
           </tr>
