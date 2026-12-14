@@ -3,6 +3,7 @@
 --soft: #f4f6f9;
 --ok: #1a7f37; --okbg: #e8f5ec; --err: #b42318; --errbg: #fdecea; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
     margin: 0;
     font: 15px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -116,4 +117,3 @@ details.order {
 details.order summary {
     cursor: pointer;
     font-weight: 600; }
-    
