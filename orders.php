@@ -5,7 +5,7 @@ $orders = [];
 if (isset($_SESSION["user_id"])) {
     $stmt = $pdo->prepare("
         SELECT o.id AS order_id, o.ordered_at, o.status, o.cost,
-               p.name, oi.purchase_price, oi.quantity
+               p.name, oi.purchase_price, oi.quantity, oi.product_id
         FROM orders o
         JOIN order_item oi ON o.id = oi.order_id
         JOIN product p ON oi.product_id = p.id
@@ -19,6 +19,7 @@ if (isset($_SESSION["user_id"])) {
         $orders[$id]["status"] = $row["status"];
         $orders[$id]["cost"] = $row["cost"];
         $orders[$id]["items"][] = $row;
+        $orders[$id]["id"] = $row["product_id"];
     }
 }
 
@@ -46,6 +47,7 @@ require "header.php";
           <?php foreach ($order["items"] as $item): ?>
             <tr>
               <td><?= htmlspecialchars($item["name"]) ?></td>
+              <td class="num">$<?= number_format($item["id"], 2) ?></td>
               <td class="num">$<?= number_format($item["purchase_price"], 2) ?></td>
               <td class="num"><?= $item["quantity"] ?></td>
             </tr>
