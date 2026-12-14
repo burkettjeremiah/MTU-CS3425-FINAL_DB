@@ -33,7 +33,7 @@ insert into stock (id, restock_threshold, on_hand) values
 (503, 5,  4);
 
 insert into customer (id, username, password_hash, first_name, last_name, email, ship_address) values
-(173892,  'abi628',        '46198c5cb957ca8467067f8ee919ac40403b93d356ca3e33c7566dd90e8449fa', 'Abigail', 'Schnider', 'abigirl628@email.com',  '483 Lakeshore Dr'),
+(173892,  'abi628',        sha2("wao", 256), 'Abigail', 'Schnider', 'abigirl628@email.com',  '483 Lakeshore Dr'),
 (3829,    'braingames',    'f1761d4eed7a14306800787b7f7898e33d501b28258e7f540924a8c56d1847b8', 'Brian',   'Games',    'braingames@email.com',  '808 Trappers Ln'),
 (1893294, 'butterfly2938', '60171b339401f4577eaa8aea326af5741c7bcc35e0700afc1cd8ae607f40144f', 'Mariposa','Sanchez',  'marisanchez@email.com', '2110 Lucille Ave');
 
