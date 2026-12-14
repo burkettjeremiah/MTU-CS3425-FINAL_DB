@@ -57,9 +57,16 @@ th, td {
     text-align: left;
     vertical-align: middle; }
 th { background: var(--soft); }
-td.num {
+th.num, td.num {
     text-align: right;
-    white-space: nowrap; }
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+th.quantity-column, td.quantity-column { text-align: center; }
+.quantity-value {
+    display: inline-block;
+    min-width: 2ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums; }
 tr.total td { font-weight: 700; }
 tr.selected td { background: #eef4fb; }
 form.box {

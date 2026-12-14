@@ -9,7 +9,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["add_to_cart"]) && $ro
         VALUES (?, ?, 1)
         ON DUPLICATE KEY UPDATE quantity = quantity + 1
     ");
-    $stmt->execute([$_SESSION["user_id"], $_POST["product_id"]]);
+    $stmt->execute([$_SESSION["user_id"], (int) $_POST["product_id"]]);
+    header("Location: " . $_SERVER["REQUEST_URI"]);
+    exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["remove_from_cart"]) && $role === "customer") {
+    $productId = (int) $_POST["product_id"];
+    $stmt = $pdo->prepare("
+        UPDATE cart_item
+        SET quantity = quantity - 1
+        WHERE customer_id = ? AND product_id = ? AND quantity > 1
+    ");
+    $stmt->execute([$_SESSION["user_id"], $productId]);
+    if ($stmt->rowCount() === 0) {
+        $pdo->prepare("DELETE FROM cart_item WHERE customer_id = ? AND product_id = ?")
+            ->execute([$_SESSION["user_id"], $productId]);
+    }
     header("Location: " . $_SERVER["REQUEST_URI"]);
     exit;
 }
@@ -77,12 +93,13 @@ if ($role === "employee") {
     $categories = $pdo->query("SELECT name FROM category ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 
     $sql = "
-        SELECT p.*, s.on_hand
+        SELECT p.*, s.on_hand, COALESCE(ci.quantity, 0) AS cart_quantity
         FROM product p
         JOIN stock s ON p.id = s.id
+        LEFT JOIN cart_item ci ON ci.product_id = p.id AND ci.customer_id = ?
         WHERE p.discontinued = FALSE AND p.name LIKE ?
     ";
-    $params = ["%$q%"];
+    $params = [(int) ($_SESSION["user_id"] ?? 0), "%$q%"];
 
     if ($selectedCategory !== "") {
         $sql .= " AND p.category_name = ?";
@@ -201,7 +218,7 @@ require "header.php";
           <th>Category</th>
           <th class="num">Price</th>
           <th class="num">In Stock</th>
-          <?php if ($role === "customer"): ?><th></th><?php endif; ?>
+          <?php if ($role === "customer"): ?><th class="num quantity-column">In Cart</th><?php endif; ?>
         </tr>
       </thead>
       <tbody>
@@ -215,13 +232,23 @@ require "header.php";
             <td class="num">$<?= number_format($p["price"], 2) ?></td>
             <td class="num"><?= $p["on_hand"] ?></td>
             <?php if ($role === "customer"): ?>
-              <td>
+              <td class="num quantity-column">
+                <?php if ($p["cart_quantity"] > 0): ?>
+                  <form method="POST" class="inline">
+                    <input type="hidden" name="product_id" value="<?= $p["id"] ?>">
+                    <button type="submit" name="remove_from_cart" class="small secondary" aria-label="Decrease quantity of <?= htmlspecialchars($p["name"]) ?>">-</button>
+                  </form>
+                <?php else: ?>
+                  <button type="button" class="small secondary" disabled aria-label="No <?= htmlspecialchars($p["name"]) ?> in cart">-</button>
+                <?php endif; ?>
+                <span class="quantity-value"><?= (int) $p["cart_quantity"] ?></span>
                 <?php if ($p["on_hand"] > 0): ?>
                   <form method="POST" class="inline">
                     <input type="hidden" name="product_id" value="<?= $p["id"] ?>">
-                    <button type="submit" name="add_to_cart" class="small">Add to Cart</button>
+                    <button type="submit" name="add_to_cart" class="small" aria-label="Increase quantity of <?= htmlspecialchars($p["name"]) ?>">+</button>
                   </form>
                 <?php else: ?>
+                  <button type="button" class="small" disabled aria-label="<?= htmlspecialchars($p["name"]) ?> is out of stock">+</button>
                   <span class="warn">Out of Stock</span>
                 <?php endif; ?>
               </td>

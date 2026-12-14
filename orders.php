@@ -19,7 +19,6 @@ if (isset($_SESSION["user_id"])) {
         $orders[$id]["status"] = $row["status"];
         $orders[$id]["cost"] = $row["cost"];
         $orders[$id]["items"][] = $row;
-        $orders[$id]["id"] = $row["product_id"];
     }
 }
 
@@ -39,7 +38,7 @@ require "header.php";
         <thead>
           <tr>
             <th>Product</th>
-            <th>Product ID</th>
+            <th class="num">Product ID</th>
             <th class="num">Price</th>
             <th class="num">Qty</th>
           </tr>
@@ -48,7 +47,7 @@ require "header.php";
           <?php foreach ($order["items"] as $item): ?>
             <tr>
               <td><?= htmlspecialchars($item["name"]) ?></td>
-              <td class="num">$<?= number_format($item["id"], 2) ?></td>
+              <td class="num"><?= htmlspecialchars((string) $item["product_id"]) ?></td>
               <td class="num">$<?= number_format($item["purchase_price"], 2) ?></td>
               <td class="num"><?= $item["quantity"] ?></td>
             </tr>

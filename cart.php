@@ -5,9 +5,27 @@ $orderId = null;
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" && $userId) {
+    if (isset($_POST["add_id"])) {
+        $pdo->prepare("
+            INSERT INTO cart_item (customer_id, product_id, quantity)
+            VALUES (?, ?, 1)
+            ON DUPLICATE KEY UPDATE quantity = quantity + 1
+        ")->execute([$userId, (int) $_POST["add_id"]]);
+        header("Location: cart.php");
+        exit;
+    }
+
     if (isset($_POST["remove_id"])) {
-        $pdo->prepare("DELETE FROM cart_item WHERE customer_id = ? AND product_id = ?")
-            ->execute([$userId, $_POST["remove_id"]]);
+        $stmt = $pdo->prepare("
+            UPDATE cart_item
+            SET quantity = quantity - 1
+            WHERE customer_id = ? AND product_id = ? AND quantity > 1
+        ");
+        $stmt->execute([$userId, (int) $_POST["remove_id"]]);
+        if ($stmt->rowCount() === 0) {
+            $pdo->prepare("DELETE FROM cart_item WHERE customer_id = ? AND product_id = ?")
+                ->execute([$userId, (int) $_POST["remove_id"]]);
+        }
         header("Location: cart.php");
         exit;
     }
@@ -66,9 +84,8 @@ require "header.php";
       <tr>
         <th>Product</th>
         <th class="num">Price</th>
-        <th class="num">Qty</th>
+        <th class="num quantity-column">Qty</th>
         <th class="num">Subtotal</th>
-        <th></th>
       </tr>
     </thead>
     <tbody>
@@ -76,20 +93,23 @@ require "header.php";
         <tr>
           <td><?= htmlspecialchars($item["name"]) ?></td>
           <td class="num">$<?= number_format($item["price"], 2) ?></td>
-          <td class="num"><?= $item["quantity"] ?></td>
-          <td class="num">$<?= number_format($item["price"] * $item["quantity"], 2) ?></td>
-          <td>
+          <td class="num quantity-column">
             <form method="POST" class="inline">
               <input type="hidden" name="remove_id" value="<?= $item["product_id"] ?>">
-              <button type="submit" class="small secondary">Remove</button>
+              <button type="submit" class="small secondary" aria-label="Decrease quantity">-</button>
+            </form>
+            <span class="quantity-value"><?= $item["quantity"] ?></span>
+            <form method="POST" class="inline">
+              <input type="hidden" name="add_id" value="<?= $item["product_id"] ?>">
+              <button type="submit" class="small" aria-label="Increase quantity">+</button>
             </form>
           </td>
+          <td class="num">$<?= number_format($item["price"] * $item["quantity"], 2) ?></td>
         </tr>
       <?php endforeach; ?>
       <tr class="total">
         <td colspan="3">Total</td>
         <td class="num">$<?= number_format($total, 2) ?></td>
-        <td></td>
       </tr>
     </tbody>
   </table>
