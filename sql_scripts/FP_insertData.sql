@@ -1,6 +1,6 @@
 insert into employee (id, username, email, password_hash) values
-(385, 'asmith', 'asmith@email.com', 'p53Asghj97Il0p'),
-(529, 'lprice', 'lprice@email.com', 'b5ef479dea5835a5cbd205d35a650d4d2a0ffc3fbd26a40519086d128f97b255');
+(385, 'asmith', 'asmith@email.com', ''),
+(529, 'lprice', 'lprice@email.com', sha2("wao",256));
 
 insert into category (name, description) values
 ('cpus',   'Central Processing Units'),
@@ -34,8 +34,8 @@ insert into stock (id, restock_threshold, on_hand) values
 
 insert into customer (id, username, password_hash, first_name, last_name, email, ship_address) values
 (173892,  'abi628',        sha2("wao", 256), 'Abigail', 'Schnider', 'abigirl628@email.com',  '483 Lakeshore Dr'),
-(3829,    'braingames',    'f1761d4eed7a14306800787b7f7898e33d501b28258e7f540924a8c56d1847b8', 'Brian',   'Games',    'braingames@email.com',  '808 Trappers Ln'),
-(1893294, 'butterfly2938', '60171b339401f4577eaa8aea326af5741c7bcc35e0700afc1cd8ae607f40144f', 'Mariposa','Sanchez',  'marisanchez@email.com', '2110 Lucille Ave');
+(3829,    'braingames',    sha2("brain", 256), 'Brian',   'Games',    'braingames@email.com',  '808 Trappers Ln'),
+(1893294, 'butterfly2938', sha2("fly", 256), 'Mariposa','Sanchez',  'marisanchez@email.com', '2110 Lucille Ave');
 
 insert into orders (id, ordered_at, customer_id, status, cost) values
 (1,  '2025-12-04', 173892,  'DELIVERED',  2000.00),

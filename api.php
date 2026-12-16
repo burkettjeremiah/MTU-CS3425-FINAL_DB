@@ -14,7 +14,7 @@ if ($action === "products") {
 
 elseif ($action === "login") {
     $stmt = $pdo->prepare("SELECT id, username, role, needs_password_reset FROM users WHERE username = ? AND password = ?");
-    $stmt->execute([$data["username"], $data["password"]]);
+    $stmt->execute([$data["username"], hash("sha256", $data["password"])]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$user) {
@@ -28,7 +28,7 @@ elseif ($action === "login") {
 elseif ($action === "register") {
     try {
         $stmt = $pdo->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, 'customer')");
-        $stmt->execute([$data["username"], $data["password"]]);
+        $stmt->execute([$data["username"], hash("sha256", $data["password"])]);
         echo json_encode(["success" => true]);
     } catch (PDOException $e) {
         http_response_code(409);
@@ -37,9 +37,62 @@ elseif ($action === "register") {
 }
 
 elseif ($action === "update_stock") {
-    $stmt = $pdo->prepare("UPDATE products SET stock = ? WHERE id = ?");
-    $stmt->execute([$data["stock"], $data["id"]]);
-    echo json_encode(["success" => true]);
+    if (($_SESSION["role"] ?? null) !== "employee"
+        || !isset($_SESSION["user_id"])) {
+        http_response_code(403);
+        echo json_encode(["error" => "Employee login required"]);
+        exit;
+    }
+
+    $productId = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
+    $newStock = filter_var($data["stock"] ?? null, FILTER_VALIDATE_INT);
+
+    if ($productId === false || $productId < 1
+        || $newStock === false || $newStock < 0) {
+        http_response_code(400);
+        echo json_encode(["error" => "Invalid product ID or stock value"]);
+        exit;
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare(
+            "SELECT on_hand FROM stock WHERE id = ? FOR UPDATE"
+        );
+        $stmt->execute([$productId]);
+        $oldStock = $stmt->fetchColumn();
+
+        if ($oldStock === false) {
+            $pdo->rollBack();
+            http_response_code(404);
+            echo json_encode(["error" => "Stock row not found"]);
+            exit;
+        }
+
+        $oldStock = (int) $oldStock;
+
+        if ($oldStock !== $newStock) {
+            $pdo->prepare("UPDATE stock SET on_hand = ? WHERE id = ?")
+                ->execute([$newStock, $productId]);
+
+            $pdo->prepare("
+                INSERT INTO product_history
+                    (product_id, action, employee_id, old_stock, new_stock)
+                VALUES (?, 'UPDATE', ?, ?, ?)
+            ")->execute([$productId, $_SESSION["user_id"], $oldStock, $newStock]);
+        }
+
+        $pdo->commit();
+        echo json_encode(["success" => true]);
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log($e->getMessage());
+        http_response_code(500);
+        echo json_encode(["error" => "Stock update failed"]);
+    }
 }
 
 elseif ($action === "checkout") {

@@ -10,7 +10,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt = $pdo->prepare("
                 INSERT INTO customer (username, password_hash, first_name, last_name, email, ship_address)
                 VALUES (?, ?, ?, ?, ?, ?)
-            ");
+            "); 
             $stmt->execute([
                 $_POST["username"],
                 hash("sha256", $_POST["password"]),

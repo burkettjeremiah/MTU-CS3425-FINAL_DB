@@ -35,17 +35,41 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["update_stock"]) && $r
     $pid = (int)$_POST["product_id"];
     $newStock = (int)$_POST["on_hand"];
 
-    $oldStmt = $pdo->prepare("SELECT on_hand FROM stock WHERE id = ?");
-    $oldStmt->execute([$pid]);
-    $oldStock = (int)$oldStmt->fetchColumn();
+    try {
+        $pdo->beginTransaction();
 
-    if ($oldStock !== $newStock) {
-        $pdo->prepare("UPDATE stock SET on_hand = ? WHERE id = ?")->execute([$newStock, $pid]);
-        $pdo->prepare("
-            INSERT INTO product_history (product_id, action, employee_id, old_stock, new_stock)
-            VALUES (?, 'UPDATE', ?, ?, ?)
-        ")->execute([$pid, $_SESSION["user_id"], $oldStock, $newStock]);
+        $oldStmt = $pdo->prepare(
+            "SELECT on_hand FROM stock WHERE id = ? FOR UPDATE"
+        );
+        $oldStmt->execute([$pid]);
+        $oldStock = $oldStmt->fetchColumn();
+
+        if ($oldStock === false) {
+            $pdo->rollBack();
+            throw new RuntimeException("Stock row not found for product ID $pid.");
+        }
+
+        $oldStock = (int) $oldStock;
+
+        if ($oldStock !== $newStock) {
+            $pdo->prepare("UPDATE stock SET on_hand = ? WHERE id = ?")
+                ->execute([$newStock, $pid]);
+
+            $pdo->prepare("
+                INSERT INTO product_history
+                    (product_id, action, employee_id, old_stock, new_stock)
+                VALUES (?, 'UPDATE', ?, ?, ?)
+            ")->execute([$pid, $_SESSION["user_id"], $oldStock, $newStock]);
+        }
+
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
     }
+
     header("Location: index.php");
     exit;
 }
